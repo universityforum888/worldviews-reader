@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worldviews Bilingual Reader</title>
+<style>
+  :root {
+    --gold: #c8a84b;
+    --dark: #1a1a2e;
+    --mid: #16213e;
+    --card: #0f3460;
+    --text: #e0e0e0;
+    --text-dim: #9aa5b4;
+    --highlight: rgba(200,168,75,0.18);
+    --highlight-border: rgba(200,168,75,0.6);
+    --en-accent: #4fc3f7;
+    --zh-accent: #ef9a9a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, var(--mid), var(--dark));
+    border-bottom: 2px solid var(--gold);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo { font-size: 22px; font-weight: bold; color: var(--gold); letter-spacing: 2px; }
+  .subtitle { color: var(--text-dim); font-size: 13px; font-style: italic; }
+  .badge {
+    background: var(--card); border: 1px solid var(--gold);
+    color: var(--gold); padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; font-family: sans-serif;
+  }
+
+  /* ── Layout ── */
+  .layout { display: flex; min-height: calc(100vh - 66px); }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 340px; min-width: 340px;
+    background: var(--mid);
+    border-right: 1px solid rgba(255,255,255,0.08);
+    overflow-y: auto;
+    position: sticky; top: 66px;
+    height: calc(100vh - 66px);
+  }
+  .sidebar-header {
+    padding: 16px 20px;
+    background: var(--card);
+    border-bottom: 1px solid var(--gold);
+    font-family: sans-serif;
+  }
+  .sidebar-header h3 { color: var(--gold); font-size: 14px; letter-spacing: 1px; }
+  .sidebar-header p { color: var(--text-dim); font-size: 12px; margin-top: 4px; }
+  .sidebar-search {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .sidebar-search input {
+    width: 100%; background: var(--dark);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 6px; padding: 8px 12px;
+    color: var(--text); font-size: 13px;
+    outline: none;
+  }
+  .sidebar-search input:focus { border-color: var(--gold); }
+  .terms-list { padding: 8px; }
+  .term-card {
+    background: var(--dark); border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 12px 14px; margin-bottom: 8px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .term-card:hover, .term-card.active {
+    border-color: var(--gold);
+    background: var(--highlight);
+  }
+  .term-en { color: var(--en-accent); font-weight: bold; font-size: 14px; }
+  .term-zh { color: var(--zh-accent); font-size: 13px; margin: 4px 0; font-family: sans-serif; }
+  .term-def-en { color: var(--text-dim); font-size: 12px; line-height: 1.5; margin-top: 6px; display: none; }
+  .term-def-zh { color: var(--text-dim); font-size: 12px; line-height: 1.5; margin-top: 4px; font-family: sans-serif; display: none; }
+  .term-card.active .term-def-en,
+  .term-card.active .term-def-zh { display: block; }
+
+  /* ── Article ── */
+  .article {
+    flex: 1; overflow-y: auto;
+    padding: 0 0 60px;
+  }
+  .para-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.2s;
+  }
+  .para-row:hover { background: rgba(255,255,255,0.02); }
+  .title-row { background: linear-gradient(135deg, rgba(200,168,75,0.12), transparent); }
+  .heading-row { background: rgba(15,52,96,0.4); }
+  .col {
+    padding: 20px 28px;
+    border-right: 1px solid rgba(255,255,255,0.05);
+    line-height: 1.85;
+  }
+  .col-en { border-right: 1px solid rgba(79,195,247,0.12); }
+  .col-en h1, .col-en h2 { color: var(--en-accent); }
+  .col-zh { border-right: none; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+  .col-zh h1, .col-zh h2 { color: var(--zh-accent); }
+  h1 { font-size: 20px; line-height: 1.4; padding: 8px 0; }
+  h2 { font-size: 16px; font-weight: bold; padding: 4px 0; letter-spacing: 0.5px; }
+  p { font-size: 15px; color: var(--text); }
+  .col-zh p { font-size: 14px; }
+
+  /* ── Term highlight ── */
+  span.term {
+    background: rgba(200,168,75,0.15);
+    border-bottom: 1px dashed var(--gold);
+    color: #f0d080;
+    cursor: pointer;
+    padding: 1px 2px;
+    border-radius: 2px;
+    transition: background 0.15s;
+  }
+  span.term:hover { background: rgba(200,168,75,0.35); }
+  span.term.lit { background: rgba(200,168,75,0.4); border-bottom: 2px solid var(--gold); }
+
+  /* ── Lang toggle ── */
+  .lang-toggle {
+    display: flex; gap: 8px; font-family: sans-serif;
+  }
+  .lang-btn {
+    background: transparent; border: 1px solid rgba(255,255,255,0.2);
+    color: var(--text-dim); padding: 6px 14px; border-radius: 4px;
+    cursor: pointer; font-size: 13px; transition: all 0.2s;
+  }
+  .lang-btn.active { background: var(--gold); border-color: var(--gold); color: var(--dark); font-weight: bold; }
+
+  /* ── Tooltip ── */
+  .tooltip {
+    position: fixed; z-index: 999;
+    background: var(--card); border: 1px solid var(--gold);
+    border-radius: 10px; padding: 14px 18px;
+    max-width: 320px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    pointer-events: none; opacity: 0; transition: opacity 0.15s;
+  }
+  .tooltip.show { opacity: 1; }
+  .tooltip-en { color: var(--en-accent); font-weight: bold; font-size: 14px; }
+  .tooltip-zh { color: var(--zh-accent); font-size: 13px; margin: 4px 0; font-family: sans-serif; }
+  .tooltip-def { color: var(--text); font-size: 12px; line-height: 1.6; margin-top: 8px; }
+  .tooltip-def-zh { color: var(--text-dim); font-size: 12px; line-height: 1.6; margin-top: 4px; font-family: sans-serif; }
+
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .para-row { grid-template-columns: 1fr; }
+    .col-en { border-right: none; border-bottom: 1px solid rgba(79,195,247,0.15); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">WORLDVIEWS</div>
+    <div class="subtitle">Bilingual Academic Reader · 双语学术阅读</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setMode('both')">双语</button>
+      <button class="lang-btn" onclick="setMode('en')">EN</button>
+      <button class="lang-btn" onclick="setMode('zh')">中</button>
+    </div>
+    <div class="badge">30 Academic Terms</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h3>ACADEMIC VOCABULARY</h3>
+      <p>学术词汇表 · 点击查看释义</p>
+    </div>
+    <div class="sidebar-search">
+      <input type="text" placeholder="Search terms... 搜索词汇" oninput="filterTerms(this.value)" />
+    </div>
+    <div class="terms-list" id="termsList">
+      
+    <div class="term-card" id="tc-democratic-transition">
+      <div class="term-en">democratic transition</div>
+      <div class="term-zh">民主转型</div>
+      <div class="term-def-en">The process by which a country moves from authoritarian rule to a democratic political system, often following a revolution or regime change.</div>
+      <div class="term-def-zh">一个国家从威权统治向民主政治体制过渡的过程，通常发生在革命或政权更迭之后。</div>
+    </div>
+    <div class="term-card" id="tc-post-revolutionary-governance">
+      <div class="term-en">post-revolutionary governance</div>
+      <div class="term-zh">后革命治理</div>
+      <div class="term-def-en">The challenge of managing and running a country after a revolution has overthrown the previous government, often marked by instability and high public expectations.</div>
+      <div class="term-def-zh">在革命推翻前政府之后管理国家的挑战，通常伴随着不稳定局面和民众的高度期望。</div>
+    </div>
+    <div class="term-card" id="tc-arab-spring">
+      <div class="term-en">Arab Spring</div>
+      <div class="term-zh">阿拉伯之春</div>
+      <div class="term-def-en">A wave of pro-democracy protests and uprisings that swept across the Arab world beginning in 2010–2011, challenging long-standing authoritarian regimes.</div>
+      <div class="term-def-zh">2010至2011年间席卷阿拉伯世界的民主化浪潮，挑战了长期存在的威权政权。</div>
+    </div>
+    <div class="term-card" id="tc-structural-inequality">
+      <div class="term-en">structural inequality</div>
+      <div class="term-zh">结构性不平等</div>
+      <div class="term-def-en">Deep-rooted disparities in wealth, opportunity, and power that are embedded in the economic and social systems of a society.</div>
+      <div class="term-def-zh">深植于社会经济体系中的财富、机会与权力的根本性差距。</div>
+    </div>
+    <div class="term-card" id="tc-youth-unemployment">
+      <div class="term-en">youth unemployment</div>
+      <div class="term-zh">青年失业</div>
+      <div class="term-def-en">The condition in which young people who are actively looking for work cannot find jobs, often indicating broader economic dysfunction.</div>
+      <div class="term-def-zh">积极寻找工作的年轻人无法找到就业机会的状况，通常反映出更深层的经济问题。</div>
+    </div>
+    <div class="term-card" id="tc-labor-market">
+      <div class="term-en">labor market</div>
+      <div class="term-zh">劳动力市场</div>
+      <div class="term-def-en">The market in which workers and employers interact, determining wages, employment levels, and working conditions in an economy.</div>
+      <div class="term-def-zh">劳动者与雇主相互作用的市场，决定了经济中的工资水平、就业状况和劳动条件。</div>
+    </div>
+    <div class="term-card" id="tc-brain-drain">
+      <div class="term-en">brain drain</div>
+      <div class="term-zh">人才流失</div>
+      <div class="term-def-en">The emigration of highly educated or skilled professionals from their home country to other countries, depriving the origin country of valuable talent.</div>
+      <div class="term-def-zh">受过高等教育或具备专业技能的人才移居他国的现象，使原籍国丧失宝贵的人力资源。</div>
+    </div>
+    <div class="term-card" id="tc-foreign-direct-investment">
+      <div class="term-en">foreign direct investment</div>
+      <div class="term-zh">外国直接投资</div>
+      <div class="term-def-en">Investment made by a company or government in one country into business interests in another country, often involving establishing business operations or acquiring business assets.</div>
+      <div class="term-def-zh">一国公司或政府在另一国进行的直接商业投资，通常包括设立业务机构或收购商业资产。</div>
+    </div>
+    <div class="term-card" id="tc-human-capital">
+      <div class="term-en">human capital</div>
+      <div class="term-zh">人力资本</div>
+      <div class="term-def-en">The economic value of a workforce's knowledge, skills, and experience, which contributes to productivity and economic growth.</div>
+      <div class="term-def-zh">劳动力所具备的知识、技能和经验的经济价值，是推动生产力和经济增长的重要因素。</div>
+    </div>
+    <div class="term-card" id="tc-radicalization">
+      <div class="term-en">radicalization</div>
+      <div class="term-zh">激进化</div>
+      <div class="term-def-en">The process by which individuals or groups come to adopt extreme political, religious, or social beliefs, sometimes leading to support for violence.</div>
+      <div class="term-def-zh">个人或群体逐渐接受极端政治、宗教或社会信仰的过程，有时会导致对暴力的支持。</div>
+    </div>
+    <div class="term-card" id="tc-civil-society">
+      <div class="term-en">civil society</div>
+      <div class="term-zh">公民社会</div>
+      <div class="term-def-en">The network of organizations, associations, and institutions outside the government and market that represent citizens' interests and values, such as labor unions and NGOs.</div>
+      <div class="term-def-zh">政府和市场之外代表公民利益和价值观的各类组织、协会和机构的总称，如工会和非政府组织。</div>
+    </div>
+    <div class="term-card" id="tc-national-unity-coalition">
+      <div class="term-en">national unity coalition</div>
+      <div class="term-zh">全国团结联合政府</div>
+      <div class="term-def-en">A governing arrangement in which multiple political parties with differing ideologies join together to form a single government, often in times of crisis or fragile democracy.</div>
+      <div class="term-def-zh">意识形态各异的多个政党联合组成单一政府的执政安排，通常出现在危机时期或民主基础薄弱之时。</div>
+    </div>
+    <div class="term-card" id="tc-revolutionary-legitimacy">
+      <div class="term-en">revolutionary legitimacy</div>
+      <div class="term-zh">革命合法性</div>
+      <div class="term-def-en">The political authority claimed by leaders based on their role in overthrowing a previous regime, as distinct from legitimacy gained through governing competence or elections.</div>
+      <div class="term-def-zh">领导人基于推翻前政权的历史角色所主张的政治权威，有别于通过治理能力或选举所获得的合法性。</div>
+    </div>
+    <div class="term-card" id="tc-imf-conditionality">
+      <div class="term-en">IMF conditionality</div>
+      <div class="term-zh">国际货币基金组织条件性</div>
+      <div class="term-def-en">The economic policy requirements that the International Monetary Fund imposes on countries receiving loans, such as cutting public spending or reforming state enterprises.</div>
+      <div class="term-def-zh">国际货币基金组织对借款国提出的经济政策要求，如削减公共支出或改革国有企业。</div>
+    </div>
+    <div class="term-card" id="tc-democratic-consolidation">
+      <div class="term-en">democratic consolidation</div>
+      <div class="term-zh">民主巩固</div>
+      <div class="term-def-en">The phase in a democratizing country when democratic institutions, norms, and practices become sufficiently stable that a return to authoritarian rule is unlikely.</div>
+      <div class="term-def-zh">民主化国家中民主制度、规范和实践趋于稳定、回归威权统治可能性降低的阶段。</div>
+    </div>
+    <div class="term-card" id="tc-wage-bill">
+      <div class="term-en">wage bill</div>
+      <div class="term-zh">薪资支出总额</div>
+      <div class="term-def-en">The total amount of money a government or organization spends on employee salaries and benefits, which can become unsustainable if it grows too large relative to revenues.</div>
+      <div class="term-def-zh">政府或组织用于支付员工薪资和福利的总金额，若相对于收入增长过快则可能难以为继。</div>
+    </div>
+    <div class="term-card" id="tc-budget-deficit">
+      <div class="term-en">budget deficit</div>
+      <div class="term-zh">财政赤字</div>
+      <div class="term-def-en">The amount by which a government's expenditures exceed its revenues in a given period, often requiring borrowing to cover the shortfall.</div>
+      <div class="term-def-zh">在特定时期内政府支出超过收入的差额，通常需要借贷来弥补缺口。</div>
+    </div>
+    <div class="term-card" id="tc-disinformation">
+      <div class="term-en">disinformation</div>
+      <div class="term-zh">虚假信息</div>
+      <div class="term-def-en">Deliberately false or misleading information spread with the intent to deceive the public or undermine trust in institutions.</div>
+      <div class="term-def-zh">故意传播虚假或误导性信息，旨在欺骗公众或破坏公众对机构的信任。</div>
+    </div>
+    <div class="term-card" id="tc-psychological-operations">
+      <div class="term-en">psychological operations</div>
+      <div class="term-zh">心理战行动</div>
+      <div class="term-def-en">Coordinated efforts to influence the beliefs, emotions, and behavior of a target audience using information, often deployed in political or military contexts.</div>
+      <div class="term-def-zh">通过信息手段影响目标受众信念、情感和行为的协调行动，常见于政治或军事领域。</div>
+    </div>
+    <div class="term-card" id="tc-information-environment">
+      <div class="term-en">information environment</div>
+      <div class="term-zh">信息环境</div>
+      <div class="term-def-en">The overall landscape of media, communication channels, and information sources that shape how people receive and interpret news and political messaging.</div>
+      <div class="term-def-zh">媒体、传播渠道和信息来源共同构成的整体生态，影响人们获取和解读新闻及政治信息的方式。</div>
+    </div>
+    <div class="term-card" id="tc-public-sector-employment">
+      <div class="term-en">public sector employment</div>
+      <div class="term-zh">公共部门就业</div>
+      <div class="term-def-en">Jobs provided by government agencies and state-owned enterprises, which in many developing countries are expanded under political pressure as a substitute for private sector job creation.</div>
+      <div class="term-def-zh">政府机构和国有企业提供的工作岗位，在许多发展中国家常因政治压力而扩张，以弥补私营部门就业不足。</div>
+    </div>
+    <div class="term-card" id="tc-political-space">
+      <div class="term-en">political space</div>
+      <div class="term-zh">政治空间</div>
+      <div class="term-def-en">The degree to which a society allows diverse political actors, parties, and civil organizations to operate, compete, and express opposing views freely.</div>
+      <div class="term-def-zh">一个社会允许多元政治行为者、政党和民间组织自由运作、竞争和表达不同观点的程度。</div>
+    </div>
+    <div class="term-card" id="tc-paradox-of-liberation">
+      <div class="term-en">paradox of liberation</div>
+      <div class="term-zh">解放的悖论</div>
+      <div class="term-def-en">The phenomenon in which the success of a revolution raises public expectations to unrealistic levels, leading to rapid disillusionment when government performance falls short.</div>
+      <div class="term-def-zh">革命成功后公众期望被抬升至不切实际的水平，当政府表现未能达标时，幻灭感随之迅速蔓延的现象。</div>
+    </div>
+    <div class="term-card" id="tc-aid-allocation">
+      <div class="term-en">aid allocation</div>
+      <div class="term-zh">援助分配</div>
+      <div class="term-def-en">The process of deciding how international development funds are distributed across sectors and projects, which can be shaped by donor priorities rather than recipient country needs.</div>
+      <div class="term-def-zh">国际发展资金在各部门和项目间进行分配的过程，可能受到援助方优先议题而非受援国实际需求的主导。</div>
+    </div>
+    <div class="term-card" id="tc-national-sovereignty">
+      <div class="term-en">national sovereignty</div>
+      <div class="term-zh">国家主权</div>
+      <div class="term-def-en">The principle that a state has the supreme authority to govern itself and make decisions about its own affairs without interference from external powers.</div>
+      <div class="term-def-zh">国家拥有自我管理并在不受外部势力干涉的情况下决定本国事务的最高权威的原则。</div>
+    </div>
+    <div class="term-card" id="tc-anti-corruption-measures">
+      <div class="term-en">anti-corruption measures</div>
+      <div class="term-zh">反腐举措</div>
+      <div class="term-def-en">Policies, laws, and institutional mechanisms designed to detect, prevent, and punish corrupt practices in government and business.</div>
+      <div class="term-def-zh">旨在发现、预防和惩治政府与商业领域腐败行为的政策、法律及制度性机制。</div>
+    </div>
+    <div class="term-card" id="tc-school-dropout">
+      <div class="term-en">school dropout</div>
+      <div class="term-zh">辍学</div>
+      <div class="term-def-en">The phenomenon of students leaving the education system before completing their studies, often linked to poverty, lack of opportunity, and social instability.</div>
+      <div class="term-def-zh">学生在完成学业前退出教育体系的现象，通常与贫困、缺乏机会和社会不稳定密切相关。</div>
+    </div>
+    <div class="term-card" id="tc-weakly-diversified-economy">
+      <div class="term-en">weakly diversified economy</div>
+      <div class="term-zh">经济多元化程度低</div>
+      <div class="term-def-en">An economic structure that relies heavily on a narrow range of industries or exports, making it vulnerable to market shocks and limiting job creation potential.</div>
+      <div class="term-def-zh">高度依赖少数行业或出口品的经济结构，使其易受市场冲击并限制了就业创造潜力。</div>
+    </div>
+    <div class="term-card" id="tc-development-assistance">
+      <div class="term-en">development assistance</div>
+      <div class="term-zh">发展援助</div>
+      <div class="term-def-en">Financial and technical support provided by wealthy countries or international organizations to help developing nations improve their economies and public services.</div>
+      <div class="term-def-zh">富裕国家或国际机构向发展中国家提供的资金和技术支持，旨在帮助其改善经济和公共服务。</div>
+    </div>
+    <div class="term-card" id="tc-physical-infrastructure">
+      <div class="term-en">physical infrastructure</div>
+      <div class="term-zh">实体基础设施</div>
+      <div class="term-def-en">The tangible systems and structures that support economic activity, such as roads, bridges, ports, and utilities, which are often prioritized by international donors for their visibility.</div>
+      <div class="term-def-zh">支撑经济活动的有形系统和构筑物，如道路、桥梁、港口和公用设施，因其可见性常受国际援助方青睐。</div>
+    </div>
+    </div>
+  </div>
+
+  <div class="article" id="article">
+    
+    <div class="para-row title-row">
+      <div class="col col-en"><h1>Tunisia and the Burden of <span class="term" data-term="democratic-transition">democratic transition</span>: Governance, Youth, and the Challenge of Reform in the MENA Region</h1></div>
+      <div class="col col-zh"><h1>突尼斯与民主转型的重负：中东北非地区的治理、青年与改革挑战</h1></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>Tunisia's experience since the 2011 <span class="term" data-term="arab-spring">Arab Spring</span> offers one of the most instructive case studies in the difficult art of <span class="term" data-term="post-revolutionary-governance">post-revolutionary governance</span>. As the only country from that wave of uprisings to achieve a sustained <span class="term" data-term="democratic-transition">democratic transition</span> — however imperfect and ultimately fragile — Tunisia illuminates both the structural conditions that make democracy possible and the forces that can unravel it. Drawing on the reflections of a senior Tunisian political leader, this article examines the economic pressures, institutional challenges, communication failures, and long-term development dilemmas that define governance in the broader Middle East and North Africa (MENA) region.</p></div>
+      <div class="col col-zh"><p>突尼斯自2011年阿拉伯之春以来的经历，是后革命治理这门艰难学问中最具参考价值的案例之一。作为那一波起义浪潮中唯一实现持续民主转型的国家——尽管这一转型并不完美，最终也显得脆弱——突尼斯既揭示了使民主成为可能的结构性条件，也呈现了可能将其瓦解的各种力量。本文借鉴一位突尼斯资深政治领导人的亲身反思，探讨中东北非（MENA）地区治理所面临的经济压力、制度挑战、沟通失灵与长期发展困境。</p></div>
+    </div>
+    <div class="para-row heading-row">
+      <div class="col col-en"><h2>The <span class="term" data-term="arab-spring">Arab Spring</span>'s Unfinished Agenda: Youth, Jobs, and <span class="term" data-term="structural-inequality">structural inequality</span></h2></div>
+      <div class="col col-zh"><h2>**阿拉伯之春未竟的议程：青年、就业与结构性不平等**</h2></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>The <span class="term" data-term="arab-spring">Arab Spring</span> was not, at its core, a revolution for democracy. It was a revolt against injustice. The self-immolation of a Tunisian street vendor — a man whose livelihood was confiscated by a corrupt local official — became the symbol of a deeper rage: the experience of systematic unfairness felt by millions of young people across the region. Understanding this distinction matters, because it shapes the demands placed on post-revolutionary governments and explains why those governments so often disappoint.</p></div>
+      <div class="col col-zh"><p>阿拉伯之春在其本质上并非一场争取民主的革命，而是一场反抗不公正的起义。一名突尼斯街头小贩的自焚——他的生计被一名腐败地方官员没收——成为了更深层愤怒的象征：这是数百万年轻人在整个地区所切身体验到的系统性不公。理解这一区别至关重要，因为它决定了后革命政府所承受的诉求性质，也解释了为何这些政府如此频繁地令人失望。</p></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>Across MENA, <span class="term" data-term="youth-unemployment">youth unemployment</span> runs between 35 and 37 percent in countries such as Tunisia, Jordan, and Morocco — and the burden falls disproportionately on university graduates, who enter a <span class="term" data-term="labor-market">labor market</span> that has no room for them. Public services are saturated; the state cannot absorb the demand. Private sector job creation is the essential solution, yet it remains largely unrealized. By 2025, the region faces roughly 300 million people seeking employment. Economic structures are weakly diversified, <span class="term" data-term="foreign-direct-investment">foreign direct investment</span> remains low, and <span class="term" data-term="brain-drain">brain drain</span> compounds the problem: countries invest heavily in training engineers and skilled professionals who then emigrate to Europe, the Gulf, or the United States, taking with them the very <span class="term" data-term="human-capital">human capital</span> that development requires.</p></div>
+      <div class="col col-zh"><p>在中东北非地区，突尼斯、约旦、摩洛哥等国的青年失业率高达35%至37%，且这一重担不成比例地落在大学毕业生身上——他们进入的劳动力市场根本无力消纳。公共服务已趋于饱和，国家无法承接这一需求。私营部门的就业创造是根本出路，却至今大体上仍是一纸空文。到2025年，该地区将面临约3亿人寻求就业的局面。经济结构多元化程度低，外国直接投资持续低迷，人才外流更使问题雪上加霜：各国投入大量资源培养工程师和技术人才，这些人才却随即移居欧洲、海湾国家或美国，将发展所必需的人力资本一并带走。</p></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>The education system sits at the center of this crisis. Tunisia's post-independence reforms under Bourguiba in the late 1950s successfully universalized schooling and produced a generation of doctors and engineers. But education policy was never updated to match the evolving <span class="term" data-term="labor-market">labor market</span>. The result was a generation of educated but unemployable youth — and ultimately, a revolution. North Africa loses approximately 500,000 students per year to <span class="term" data-term="school-dropout">school dropout</span>, a figure that carries consequences far beyond the classroom: illegal emigration, <span class="term" data-term="radicalization">radicalization</span>, and deepening social instability. Dropout is, in this sense, a security issue as much as an educational one.</p></div>
+      <div class="col col-zh"><p>教育体系是这场危机的核心所在。突尼斯在布尔吉巴执政后1950年代末推行的独立后改革成功实现了教育普及，培养出一代医生与工程师。然而，教育政策始终未能跟上劳动力市场的演变。结果是造就了一代受过教育却难以就业的年轻人，并最终引发了一场革命。北非每年约有50万学生辍学，其影响远超课堂之外：非法移民、极端化以及日益加深的社会动荡。在此意义上，辍学问题与其说是教育问题，不如说是安全问题。</p></div>
+    </div>
+    <div class="para-row heading-row">
+      <div class="col col-en"><h2>Why Tunisia Succeeded — and the Limits of That Success</h2></div>
+      <div class="col col-zh"><h2>**突尼斯何以成功——以及这一成功的局限**</h2></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>Among the <span class="term" data-term="arab-spring">Arab Spring</span> countries, Tunisia stood apart for one decisive reason: the strength of its <span class="term" data-term="civil-society">civil society</span>. A long tradition of powerful labor unions — particularly the UGTT — secular associations, women's rights organizations, and a historically moderate Islamic identity created a foundation that other countries lacked. When Tunisia's Islamist party won its first post-revolution election, it captured 37 percent of the vote. In Egypt, by contrast, the Muslim Brotherhood won 71 percent, leaving no viable democratic alternative to contest power. That structural difference — the presence or absence of <span class="term" data-term="political-space">political space</span> for secular competitors — largely determined which countries could sustain <span class="term" data-term="democratic-transition">democratic transition</span>s and which could not.</p></div>
+      <div class="col col-zh"><p>在阿拉伯之春各国中，突尼斯之所以脱颖而出，原因只有一个：公民社会的强大。强有力的工会运动——尤其是突尼斯总工会（UGTT）——世俗社团、妇女权利组织，以及历史上温和的伊斯兰认同，共同构筑了其他国家所不具备的社会基础。当突尼斯伊斯兰政党赢得革命后首次大选时，其得票率为37%。相比之下，埃及穆斯林兄弟会赢得了71%的选票，没有留下任何可行的世俗民主力量来与之抗衡权力。这一结构性差异——是否存在世俗竞争者的政治空间——在很大程度上决定了哪些国家能够维系民主转型，哪些国家不能。</p></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>Tunisia's 2014 election, which pitted a secular party against an Islamist one, illustrated how narrowly balanced that <span class="term" data-term="political-space">political space</span> remained. Governing it required managing a <span class="term" data-term="national-unity-coalition">national unity coalition</span> of six or seven parties — leftists, Islamists, nationalists, and business interests — whose conflicting agendas made coherent policy nearly impossible. Post-revolutionary governments also face a deeper personnel problem: those who fought dictatorships lack governing experience. The skills required to lead a protest movement are entirely different from those required to run a ministry, negotiate with the IMF, and manage public expectations simultaneously. <span class="term" data-term="revolutionary-legitimacy">revolutionary legitimacy</span> and governing competence are not the same thing, and conflating them produces early policy mistakes with long-term costs.</p></div>
+      <div class="col col-zh"><p>突尼斯2014年大选——世俗政党与伊斯兰政党之间的对决——清楚地表明，这一政治空间仍处于多么微妙的平衡之中。对其进行治理，需要管理一个由六七个政党组成的民族团结联合政府——左翼、伊斯兰派、民族主义者与商业利益集团——各方议程相互冲突，使得连贯的政策制定几乎无从实现。后革命政府还面临着更深层的人才困境：那些曾与独裁政权抗争的人缺乏治国经验。领导一场抗议运动所需的能力，与同时主持一个部委运作、与国际货币基金组织谈判、管理公众预期所需的能力，完全是两回事。革命合法性与治理能力并非同一概念，将二者混为一谈，会在早期政策上犯下代价深远的错误。</p></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>One such mistake in Tunisia was the rapid expansion of <span class="term" data-term="public-sector-employment">public sector employment</span> under political pressure from a youth movement whose primary demand was jobs, not democratic procedures. The <span class="term" data-term="wage-bill">wage bill</span> ballooned, debt accumulated, and Tunisia entered a damaging cycle of <span class="term" data-term="imf-conditionality">IMF conditionality</span> — illustrating how <span class="term" data-term="democratic-consolidation">democratic consolidation</span> and economic sustainability can directly conflict in fragile transitions.</p></div>
+      <div class="col col-zh"><p>突尼斯的一个典型失误，是在青年运动的政治压力下急剧扩大公共部门就业——而这一运动的首要诉求是工作岗位，而非民主程序。工资支出随之膨胀，债务不断积累，突尼斯由此陷入了国际货币基金组织贷款条件的恶性循环，深刻揭示了在脆弱的转型期，民主巩固与经济可持续性之间如何直接相互冲突。</p></div>
+    </div>
+    <div class="para-row heading-row">
+      <div class="col col-en"><h2>The Information War: <span class="term" data-term="disinformation">disinformation</span>, Social Media, and the Collapse of Governance Communication</h2></div>
+      <div class="col col-zh"><h2>**信息战：虚假信息、社交媒体与治理传播的崩溃**</h2></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>Perhaps the most candid reflection offered by Tunisia's leadership concerns communication — and its failure. Governing a post-revolutionary country requires connecting citizens to a long-term vision at a moment when they have been told that everything is now possible. The "<span class="term" data-term="paradox-of-liberation">paradox of liberation</span>" means expectations are unrealistically high; when reality falls short, disillusionment is rapid and severe, regardless of actual progress. A government that reduced the <span class="term" data-term="budget-deficit">budget deficit</span> from 7 to 3 percent of GDP achieved something significant — but if that achievement cannot be translated into terms citizens recognize in their daily lives, it carries no political weight.</p></div>
+      <div class="col col-zh"><p>突尼斯领导层最坦诚的反思，或许莫过于沟通问题——以及沟通的失败。治理一个后革命国家，需要在人们被告知一切皆有可能的时刻，将公民与长远愿景连接起来。"解放的悖论"意味着期望值被不切实际地推高；当现实未能企及期望，幻灭便来得迅速而猛烈，无论实际进展如何。一届将财政赤字从GDP的7%压缩至3%的政府固然成就斐然——但若这一成就无法转化为公民日常生活中可感知的语言，它便毫无政治分量。</p></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>The challenge is compounded by a new <span class="term" data-term="information-environment">information environment</span> that democratic institutions are structurally unprepared to navigate. Social media has replaced a shared, authoritative public record with multiple competing realities. In this environment, false information, widely circulated, becomes perceived as reality — and perception, in politics, functions as reality. Tunisia's leadership acknowledged that before key elections, they were targeted by coordinated <span class="term" data-term="psychological-operations">psychological operations</span> using fabricated stories designed to erode public support. Their response — a deliberate choice not to engage with every public accusation — turned out to be a serious strategic error. Governments that do not contest the narrative on every platform effectively surrender it.</p></div>
+      <div class="col col-zh"><p>这一挑战因一种民主制度在结构上尚未做好应对准备的新信息环境而愈发复杂。社交媒体以多元竞争的现实取代了共享的、权威的公共记录。在这一环境中，广泛流传的虚假信息被感知为现实——而在政治中，感知即现实。突尼斯领导层承认，在关键选举之前，他们曾遭受有组织的心理战攻击，敌方散布捏造的故事，意图侵蚀公众支持。他们的应对策略——刻意选择不回应每一项公开指控——事后证明是一个严重的战略失误。不在每个平台上争夺叙事话语权的政府，实际上是在拱手相让。</p></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>The deeper problem is structural: trust in a saturated <span class="term" data-term="information-environment">information environment</span> defaults to whoever communicates most effectively, not most accurately. Style and emotional resonance outperform substance. Political science has not adequately theorized this shift, and democratic systems remain institutionally unprepared for an ecosystem in which <span class="term" data-term="disinformation">disinformation</span> operates as a "destructive machine" that requires proactive — not reactive — governmental response.</p></div>
+      <div class="col col-zh"><p>更深层的问题在于结构：在信息过载的环境中，信任默认归属于传播最有效的一方，而非最准确的一方。风格与情感共鸣胜过实质内容。政治学对这一转变尚未形成充分的理论化阐释，而民主体制在制度上仍未准备好应对一个将虚假信息作为"破坏性机器"运转的生态系统——这一生态系统要求政府采取主动而非被动的应对策略。</p></div>
+    </div>
+    <div class="para-row heading-row">
+      <div class="col col-en"><h2>Aid, Investment, and the Governance of Development</h2></div>
+      <div class="col col-zh"><h2>**援助、投资与发展治理**</h2></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>International <span class="term" data-term="development-assistance">development assistance</span> presents its own paradoxes. After the revolution, Tunisia received offers of support from dozens of agencies — USAID, French, German, Chinese — each negotiating directly with individual ministries and pursuing its own priorities. The result was chaotic, uncoordinated, and drove Tunisia's debt up fourfold between 2010 and 2020. The corrective was to impose a single coordination matrix, forcing all donors to operate within government-defined priorities rather than their own agendas — an assertion of <span class="term" data-term="national-sovereignty">national sovereignty</span> over <span class="term" data-term="aid-allocation">aid allocation</span> that proved both necessary and politically contentious.</p></div>
+      <div class="col col-zh"><p>国际发展援助自有其悖论所在。革命之后，突尼斯收到了数十个机构的支持承诺——美国国际开发署、法国、德国、中国——各方直接与不同部委分别谈判，各自追求本国优先议程。结果是混乱、无序，并导致突尼斯债务在2010年至2020年间翻了四倍。补救之道是建立统一的协调矩阵，强制要求所有捐助方在政府设定的优先事项框架内运作，而非各行其是——这一对援助分配主权的主张，既属必要，在政治上也颇具争议。</p></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>A structural misallocation was also uncovered: approximately 80 percent of international funding went to <span class="term" data-term="physical-infrastructure">physical infrastructure</span> — roads and bridges — while education, culture, and youth programs were chronically underfunded. Foreign aid, in other words, optimizes for visibility over impact, for capital projects over <span class="term" data-term="human-capital">human capital</span>. Less than 50 percent of available international development funds in Tunisia were actually utilized, blocked by bureaucracy and poor project preparation. The priority, then, is not simply to secure more funding — it is to diagnose and remove the obstacles that prevent existing funds from being spent effectively.</p></div>
+      <div class="col col-zh"><p>调查还发现了一种结构性错配：约80%的国际资金流向了有形基础设施——道路和桥梁——而教育、文化和青年项目则长期资金不足。换言之，外国援助追求的是可见度而非影响力，是实物项目而非人力资本。突尼斯实际使用的国际发展资金不足可用资金的50%，受阻于官僚体制和项目准备不足。因此，当务之急并非单纯争取更多资金，而是诊断并消除阻碍现有资金有效使用的障碍。</p></div>
+    </div>
+    <div class="para-row heading-row">
+      <div class="col col-en"><h2>Conclusion</h2></div>
+      <div class="col col-zh"><h2>**结语**</h2></div>
+    </div>
+    <div class="para-row">
+      <div class="col col-en"><p>Tunisia's trajectory since 2011 offers a cautionary and ultimately instructive account of what <span class="term" data-term="democratic-transition">democratic transition</span> demands and what it costs. The conditions that made Tunisia's relative success possible — <span class="term" data-term="civil-society">civil society</span>, institutional history, moderate religious traditions, women's rights — were not conjured by the revolution; they were built over decades. Where those foundations were absent, democratic transition proved impossible. The lessons for the wider MENA region are clear: job creation, education reform, <span class="term" data-term="anti-corruption-measures">anti-corruption measures</span>, and effective communication are not peripheral concerns but the core substance of governance. And for the next generation of leaders — who will inherit a world shaped by regional conflict, <span class="term" data-term="disinformation">disinformation</span>, and artificial intelligence — the essential qualities are not technical credentials alone, but resilience, tolerance, and the courage to choose the difficult path.</p></div>
+      <div class="col col-zh"><p>突尼斯自2011年以来的轨迹，提供了一份关于民主转型所需代价与所需条件的警示性而又最终颇具启示的记录。使突尼斯取得相对成功的条件——公民社会、制度传统、温和的宗教传统、妇女权利——并非革命的产物，而是数十年积累的结果。凡是缺乏这些根基之处，民主转型便被证明是不可能的。对整个中东北非地区而言，教训是明确的：就业创造、教育改革、反腐举措和有效沟通，并非边缘性关切，而是治理的核心要义。而对于下一代领导人——他们将继承一个被地区冲突、虚假信息与人工智能所塑造的世界——最根本的素质不仅仅是技术资质，更是韧性、包容，以及选择艰难之路的勇气。</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-en" id="tt-en"></div>
+  <div class="tooltip-zh" id="tt-zh"></div>
+  <div class="tooltip-def" id="tt-def-en"></div>
+  <div class="tooltip-def-zh" id="tt-def-zh"></div>
+</div>
+
+<script>
+const termData = {"democratic-transition": {"term": "democratic transition", "zh_term": "民主转型", "en_def": "The process by which a country moves from authoritarian rule to a democratic political system, often following a revolution or regime change.", "zh_def": "一个国家从威权统治向民主政治体制过渡的过程，通常发生在革命或政权更迭之后。"}, "post-revolutionary-governance": {"term": "post-revolutionary governance", "zh_term": "后革命治理", "en_def": "The challenge of managing and running a country after a revolution has overthrown the previous government, often marked by instability and high public expectations.", "zh_def": "在革命推翻前政府之后管理国家的挑战，通常伴随着不稳定局面和民众的高度期望。"}, "arab-spring": {"term": "Arab Spring", "zh_term": "阿拉伯之春", "en_def": "A wave of pro-democracy protests and uprisings that swept across the Arab world beginning in 2010–2011, challenging long-standing authoritarian regimes.", "zh_def": "2010至2011年间席卷阿拉伯世界的民主化浪潮，挑战了长期存在的威权政权。"}, "structural-inequality": {"term": "structural inequality", "zh_term": "结构性不平等", "en_def": "Deep-rooted disparities in wealth, opportunity, and power that are embedded in the economic and social systems of a society.", "zh_def": "深植于社会经济体系中的财富、机会与权力的根本性差距。"}, "youth-unemployment": {"term": "youth unemployment", "zh_term": "青年失业", "en_def": "The condition in which young people who are actively looking for work cannot find jobs, often indicating broader economic dysfunction.", "zh_def": "积极寻找工作的年轻人无法找到就业机会的状况，通常反映出更深层的经济问题。"}, "labor-market": {"term": "labor market", "zh_term": "劳动力市场", "en_def": "The market in which workers and employers interact, determining wages, employment levels, and working conditions in an economy.", "zh_def": "劳动者与雇主相互作用的市场，决定了经济中的工资水平、就业状况和劳动条件。"}, "brain-drain": {"term": "brain drain", "zh_term": "人才流失", "en_def": "The emigration of highly educated or skilled professionals from their home country to other countries, depriving the origin country of valuable talent.", "zh_def": "受过高等教育或具备专业技能的人才移居他国的现象，使原籍国丧失宝贵的人力资源。"}, "foreign-direct-investment": {"term": "foreign direct investment", "zh_term": "外国直接投资", "en_def": "Investment made by a company or government in one country into business interests in another country, often involving establishing business operations or acquiring business assets.", "zh_def": "一国公司或政府在另一国进行的直接商业投资，通常包括设立业务机构或收购商业资产。"}, "human-capital": {"term": "human capital", "zh_term": "人力资本", "en_def": "The economic value of a workforce's knowledge, skills, and experience, which contributes to productivity and economic growth.", "zh_def": "劳动力所具备的知识、技能和经验的经济价值，是推动生产力和经济增长的重要因素。"}, "radicalization": {"term": "radicalization", "zh_term": "激进化", "en_def": "The process by which individuals or groups come to adopt extreme political, religious, or social beliefs, sometimes leading to support for violence.", "zh_def": "个人或群体逐渐接受极端政治、宗教或社会信仰的过程，有时会导致对暴力的支持。"}, "civil-society": {"term": "civil society", "zh_term": "公民社会", "en_def": "The network of organizations, associations, and institutions outside the government and market that represent citizens' interests and values, such as labor unions and NGOs.", "zh_def": "政府和市场之外代表公民利益和价值观的各类组织、协会和机构的总称，如工会和非政府组织。"}, "national-unity-coalition": {"term": "national unity coalition", "zh_term": "全国团结联合政府", "en_def": "A governing arrangement in which multiple political parties with differing ideologies join together to form a single government, often in times of crisis or fragile democracy.", "zh_def": "意识形态各异的多个政党联合组成单一政府的执政安排，通常出现在危机时期或民主基础薄弱之时。"}, "revolutionary-legitimacy": {"term": "revolutionary legitimacy", "zh_term": "革命合法性", "en_def": "The political authority claimed by leaders based on their role in overthrowing a previous regime, as distinct from legitimacy gained through governing competence or elections.", "zh_def": "领导人基于推翻前政权的历史角色所主张的政治权威，有别于通过治理能力或选举所获得的合法性。"}, "imf-conditionality": {"term": "IMF conditionality", "zh_term": "国际货币基金组织条件性", "en_def": "The economic policy requirements that the International Monetary Fund imposes on countries receiving loans, such as cutting public spending or reforming state enterprises.", "zh_def": "国际货币基金组织对借款国提出的经济政策要求，如削减公共支出或改革国有企业。"}, "democratic-consolidation": {"term": "democratic consolidation", "zh_term": "民主巩固", "en_def": "The phase in a democratizing country when democratic institutions, norms, and practices become sufficiently stable that a return to authoritarian rule is unlikely.", "zh_def": "民主化国家中民主制度、规范和实践趋于稳定、回归威权统治可能性降低的阶段。"}, "wage-bill": {"term": "wage bill", "zh_term": "薪资支出总额", "en_def": "The total amount of money a government or organization spends on employee salaries and benefits, which can become unsustainable if it grows too large relative to revenues.", "zh_def": "政府或组织用于支付员工薪资和福利的总金额，若相对于收入增长过快则可能难以为继。"}, "budget-deficit": {"term": "budget deficit", "zh_term": "财政赤字", "en_def": "The amount by which a government's expenditures exceed its revenues in a given period, often requiring borrowing to cover the shortfall.", "zh_def": "在特定时期内政府支出超过收入的差额，通常需要借贷来弥补缺口。"}, "disinformation": {"term": "disinformation", "zh_term": "虚假信息", "en_def": "Deliberately false or misleading information spread with the intent to deceive the public or undermine trust in institutions.", "zh_def": "故意传播虚假或误导性信息，旨在欺骗公众或破坏公众对机构的信任。"}, "psychological-operations": {"term": "psychological operations", "zh_term": "心理战行动", "en_def": "Coordinated efforts to influence the beliefs, emotions, and behavior of a target audience using information, often deployed in political or military contexts.", "zh_def": "通过信息手段影响目标受众信念、情感和行为的协调行动，常见于政治或军事领域。"}, "information-environment": {"term": "information environment", "zh_term": "信息环境", "en_def": "The overall landscape of media, communication channels, and information sources that shape how people receive and interpret news and political messaging.", "zh_def": "媒体、传播渠道和信息来源共同构成的整体生态，影响人们获取和解读新闻及政治信息的方式。"}, "public-sector-employment": {"term": "public sector employment", "zh_term": "公共部门就业", "en_def": "Jobs provided by government agencies and state-owned enterprises, which in many developing countries are expanded under political pressure as a substitute for private sector job creation.", "zh_def": "政府机构和国有企业提供的工作岗位，在许多发展中国家常因政治压力而扩张，以弥补私营部门就业不足。"}, "political-space": {"term": "political space", "zh_term": "政治空间", "en_def": "The degree to which a society allows diverse political actors, parties, and civil organizations to operate, compete, and express opposing views freely.", "zh_def": "一个社会允许多元政治行为者、政党和民间组织自由运作、竞争和表达不同观点的程度。"}, "paradox-of-liberation": {"term": "paradox of liberation", "zh_term": "解放的悖论", "en_def": "The phenomenon in which the success of a revolution raises public expectations to unrealistic levels, leading to rapid disillusionment when government performance falls short.", "zh_def": "革命成功后公众期望被抬升至不切实际的水平，当政府表现未能达标时，幻灭感随之迅速蔓延的现象。"}, "aid-allocation": {"term": "aid allocation", "zh_term": "援助分配", "en_def": "The process of deciding how international development funds are distributed across sectors and projects, which can be shaped by donor priorities rather than recipient country needs.", "zh_def": "国际发展资金在各部门和项目间进行分配的过程，可能受到援助方优先议题而非受援国实际需求的主导。"}, "national-sovereignty": {"term": "national sovereignty", "zh_term": "国家主权", "en_def": "The principle that a state has the supreme authority to govern itself and make decisions about its own affairs without interference from external powers.", "zh_def": "国家拥有自我管理并在不受外部势力干涉的情况下决定本国事务的最高权威的原则。"}, "anti-corruption-measures": {"term": "anti-corruption measures", "zh_term": "反腐举措", "en_def": "Policies, laws, and institutional mechanisms designed to detect, prevent, and punish corrupt practices in government and business.", "zh_def": "旨在发现、预防和惩治政府与商业领域腐败行为的政策、法律及制度性机制。"}, "school-dropout": {"term": "school dropout", "zh_term": "辍学", "en_def": "The phenomenon of students leaving the education system before completing their studies, often linked to poverty, lack of opportunity, and social instability.", "zh_def": "学生在完成学业前退出教育体系的现象，通常与贫困、缺乏机会和社会不稳定密切相关。"}, "weakly-diversified-economy": {"term": "weakly diversified economy", "zh_term": "经济多元化程度低", "en_def": "An economic structure that relies heavily on a narrow range of industries or exports, making it vulnerable to market shocks and limiting job creation potential.", "zh_def": "高度依赖少数行业或出口品的经济结构，使其易受市场冲击并限制了就业创造潜力。"}, "development-assistance": {"term": "development assistance", "zh_term": "发展援助", "en_def": "Financial and technical support provided by wealthy countries or international organizations to help developing nations improve their economies and public services.", "zh_def": "富裕国家或国际机构向发展中国家提供的资金和技术支持，旨在帮助其改善经济和公共服务。"}, "physical-infrastructure": {"term": "physical infrastructure", "zh_term": "实体基础设施", "en_def": "The tangible systems and structures that support economic activity, such as roads, bridges, ports, and utilities, which are often prioritized by international donors for their visibility.", "zh_def": "支撑经济活动的有形系统和构筑物，如道路、桥梁、港口和公用设施，因其可见性常受国际援助方青睐。"}};
+
+// Tooltip
+const tooltip = document.getElementById('tooltip');
+document.querySelectorAll('span.term').forEach(el => {
+  el.addEventListener('mouseenter', e => {
+    const slug = el.dataset.term;
+    const t = termData[slug];
+    if (!t) return;
+    document.getElementById('tt-en').textContent = t.term;
+    document.getElementById('tt-zh').textContent = t.zh_term;
+    document.getElementById('tt-def-en').textContent = t.en_def;
+    document.getElementById('tt-def-zh').textContent = t.zh_def;
+    tooltip.classList.add('show');
+    // Highlight sidebar card
+    document.querySelectorAll('.term-card').forEach(c => c.classList.remove('active'));
+    const card = document.getElementById('tc-' + slug);
+    if (card) { card.classList.add('active'); card.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  });
+  el.addEventListener('mousemove', e => {
+    let x = e.clientX + 16, y = e.clientY + 16;
+    if (x + 340 > window.innerWidth) x = e.clientX - 340;
+    if (y + 160 > window.innerHeight) y = e.clientY - 160;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  });
+  el.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+});
+
+// Sidebar cards
+document.querySelectorAll('.term-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const wasActive = card.classList.contains('active');
+    document.querySelectorAll('.term-card').forEach(c => c.classList.remove('active'));
+    if (!wasActive) card.classList.add('active');
+    // Highlight in text
+    const slug = card.id.replace('tc-', '');
+    document.querySelectorAll('span.term').forEach(s => s.classList.remove('lit'));
+    if (!wasActive) {
+      document.querySelectorAll(`span.term[data-term="${slug}"]`).forEach(s => {
+        s.classList.add('lit');
+        s.scrollIntoView({block:'center', behavior:'smooth'});
+      });
+    }
+  });
+});
+
+// Filter
+function filterTerms(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.term-card').forEach(c => {
+    const en = c.querySelector('.term-en').textContent.toLowerCase();
+    const zh = c.querySelector('.term-zh').textContent;
+    c.style.display = (!q || en.includes(q) || zh.includes(q)) ? '' : 'none';
+  });
+}
+
+// Lang toggle
+function setMode(mode) {
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  const cols = document.querySelectorAll('.col-en, .col-zh');
+  cols.forEach(c => {
+    if (mode === 'both') c.style.display = '';
+    else if (mode === 'en') c.style.display = c.classList.contains('col-en') ? '' : 'none';
+    else c.style.display = c.classList.contains('col-zh') ? '' : 'none';
+  });
+  document.querySelectorAll('.para-row').forEach(r => {
+    r.style.gridTemplateColumns = mode === 'both' ? '1fr 1fr' : '1fr';
+  });
+}
+</script>
+</body>
+</html>
